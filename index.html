@@ -155,6 +155,10 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
 .toast.show{transform:translateX(-50%) translateY(0);}
 .empty-s{text-align:center;padding:50px 20px;color:var(--tx3);}
 .no-flip{cursor:auto;}
+.catb{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:10px;background:#e8eefc;color:#33508f;margin-left:6px}
+.wcs-pr{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin:2px 0 4px}.wcs-pr .wcs-p{margin:0}.wcs-pr .prl{margin-top:0}
+.prl{font-size:15px;color:var(--tx2);margin-top:4px}.prl b{font-size:11px;color:var(--tx3);margin-right:5px}
+.lgb{border:1.5px solid var(--bdr);background:var(--sur2);border-radius:14px;padding:3px 10px;font-size:13px;cursor:pointer;color:var(--tx2)}.lgb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 </style>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
@@ -168,7 +172,7 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
   <button class="nb" onclick="showView('vocab',this)">导入词库</button>
   <button class="nb" onclick="showView('add',this)">添加单词</button>
   <button class="nav-bk" onclick="openBk()">💾 备份/恢复</button>
-  <span id="sync-status" style="font-size:11px;color:var(--tx3);white-space:nowrap;flex-shrink:0;">☁️</span>
+  <span id="lgsw" style="display:flex;gap:4px;flex-shrink:0"></span><span id="sync-status" style="font-size:11px;color:var(--tx3);white-space:nowrap;flex-shrink:0;">☁️</span>
 </nav>
 
 <!-- 单词列表 -->
@@ -193,7 +197,7 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
     <button class="ab" onclick="prevCard()">← 上一个</button>
     <button class="ab" onclick="nextCard()">下一个 →</button>
     <button class="fb" onclick="flipCard()">↩ 翻转</button>
-    <span class="fp" id="fcp">0 / 0</span>
+    <span class="fp" id="fcp">0 / 0</span><span id="prtg" style="display:flex;gap:4px"></span>
     <div class="fc-sinp-wrap" style="position:relative;">
       <input type="text" id="fc-sinp" placeholder="🔍 搜索跳转…" oninput="fcSearchInput()" onkeydown="fcSearchKey(event)" autocomplete="off">
       <button class="clr-btn" onclick="fcSearchClear()">✕</button>
@@ -207,13 +211,14 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
       <div class="cf">
         <div class="cf-top">
           <div class="cf-status-row">
-            <div id="cf-status" class="sbadge new">🔵 新单词</div>
+            <div id="cf-status" class="sbadge new">🔵 新单词</div><span id="cf-cat"></span>
           </div>
           <div class="cw no-flip" id="cfw" contenteditable="true" onmouseup="onNUp(event)" onfocus="lne=this" oninput="saveField('wordColorHtml','cfw')" spellcheck="false">—</div>
           <div class="ci no-flip" id="cfi" contenteditable="true"
             onfocus="lne=this"
             onmouseup="onNUp(event)"
             oninput="lne=this;saveField('ipaHtml','cfi')"></div>
+          <div id="cfpr" class="no-flip"></div>
           <div class="cfe no-flip" id="cfe"></div>
           <div id="cfn" class="rnote no-flip" contenteditable="true" data-ph="✏️ 标注… 选中文字后可单独改颜色"
             onfocus="lne=this"
@@ -262,7 +267,7 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
   <div style="max-width:600px;">
     <div class="fr">
       <div class="fg">
-        <label class="fl">英文单词 *</label>
+        <label class="fl">单词 *</label>
         <input class="fi" id="fw" type="text" placeholder="e.g. serendipity" oninput="checkDup(this.value)">
         <div id="dup-hint" style="display:none;margin-top:4px;padding:6px 10px;background:#fff3cd;border:1px solid #ffc107;border-radius:6px;font-size:13px;color:#856404;">
           ⚠️ 这个单词已在列表中！
@@ -273,7 +278,7 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
     </div>
     <div class="fr">
       <div class="fg"><label class="fl">词性</label>
-        <select class="fs" id="fpos"><option value="n.">n. 名词</option><option value="v.">v. 动词</option><option value="adj.">adj. 形容词</option><option value="adv.">adv. 副词</option><option value="prep.">prep. 介词</option><option value="phrase">phrase 短语</option><option value="?">? 不详</option></select>
+        <select class="fs" id="fpos"><option value="n.">n. 名词</option><option value="v.">v. 动词</option><option value="adj.">adj. 形容词</option><option value="adv.">adv. 副词</option><option value="prep.">prep. 介词</option><option value="phrase">phrase 短语</option><option value="pron.">pron. 代词</option><option value="conj.">conj. 连词</option><option value="int.">int. 疑问/感叹</option><option value="?">? 不详</option></select>
       </div>
       <div class="fg"><label class="fl">分类</label>
         <!-- 新顺序：new unf unk mis fgt fam -->
@@ -288,6 +293,8 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
       </div>
     </div>
     <div class="fg"><label class="fl">中文意思 *</label><input class="fi" id="fcn" type="text"></div>
+    <div class="fr"><div class="fg"><label class="fl">类别</label><select class="fs" id="fcat"></select></div><div class="fg"><label class="fl">中文谐音</label><input class="fi" id="fprc"></div></div>
+    <div class="fr"><div class="fg"><label class="fl">한글 발음</label><input class="fi" id="fprk"></div><div class="fg"><label class="fl">英文拼读</label><input class="fi" id="fpre"></div></div>
     <div class="fg"><label class="fl">我的标注</label><input class="fi" id="fnt" type="text" placeholder="记忆口诀…"></div>
     <div class="fg"><label class="fl">例句（英文）</label><textarea class="fta" id="fee"></textarea></div>
     <div class="fg"><label class="fl">例句（中文）</label><textarea class="fta" id="fce"></textarea></div>
@@ -313,7 +320,7 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
       <div class="fg"><label class="fl">IPA</label><input class="fi" id="eipa"></div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-      <div class="fg"><label class="fl">词性</label><select class="fs" id="epos"><option value="n.">n. 名词</option><option value="v.">v. 动词</option><option value="adj.">adj. 形容词</option><option value="adv.">adv. 副词</option><option value="prep.">prep. 介词</option><option value="phrase">phrase 短语</option><option value="?">? 不详</option></select></div>
+      <div class="fg"><label class="fl">词性</label><select class="fs" id="epos"><option value="n.">n. 名词</option><option value="v.">v. 动词</option><option value="adj.">adj. 形容词</option><option value="adv.">adv. 副词</option><option value="prep.">prep. 介词</option><option value="phrase">phrase 短语</option><option value="pron.">pron. 代词</option><option value="conj.">conj. 连词</option><option value="int.">int. 疑问/感叹</option><option value="?">? 不详</option></select></div>
       <div class="fg"><label class="fl">分类</label>
         <select class="fs" id="est">
           <option value="new">🔵 新单词</option>
@@ -326,6 +333,8 @@ body{font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--tx);
       </div>
     </div>
     <div class="fg"><label class="fl">中文意思</label><input class="fi" id="ecn"></div>
+    <div class="fr"><div class="fg"><label class="fl">类别</label><select class="fs" id="ecat"></select></div><div class="fg"><label class="fl">中文谐音</label><input class="fi" id="eprc"></div></div>
+    <div class="fr"><div class="fg"><label class="fl">한글 발음</label><input class="fi" id="eprk"></div><div class="fg"><label class="fl">英文拼读</label><input class="fi" id="epre"></div></div>
     <div class="fg"><label class="fl">我的标注</label><textarea class="fta" id="ent" style="min-height:48px;"></textarea></div>
     <div class="fg"><label class="fl">例句（英文）</label><textarea class="fta" id="eee" style="min-height:52px;"></textarea></div>
     <div class="fg"><label class="fl">例句（中文）</label><textarea class="fta" id="ece" style="min-height:48px;"></textarea></div>
@@ -470,6 +479,138 @@ const SL={new:'新单词',unf:'发音不对',unk:'容易混淆',mis:'拼错字�
 const SE={new:'🔵',unf:'🟠',unk:'🟤',mis:'🔴',fgt:'🟣',fam:'🟢'};
 
 let words=JSON.parse(localStorage.getItem('wc_words')||'[]');
+let curLang=localStorage.getItem('wc_lang')||'en',catF='all',ENOPT=null,prShow=JSON.parse(localStorage.getItem('wc_prs')||'{"ipa":1,"cn":1,"kr":1,"en":1}');
+const LG=w=>w.lang||'en';
+const inLang=()=>words.filter(w=>LG(w)===curLang);
+const curWL=()=>(typeof deck!=='undefined'&&deck[idx])?LG(deck[idx]):curLang;
+const CATS={pron:'人物与指代词',time:'时间与频率词',logic:'逻辑与连词',place:'位置与方向',ques:'疑问与指示词',verb:'高频动词',phrase:'常用短语'};
+const catOpts='<option value="">（无类别）</option>'+Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const ESOPT=Object.entries(CATS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+const ES_RAW=`pron|yo|ʝo|pron.|我|哟|죠|YOH|Yo trabajo hoy.|我今天工作。
+pron|tú|tu|pron.|你|突|뚜|TOO|¿Tú vienes?|你来吗？
+pron|él|el|pron.|他|埃尔|엘|EL|Él es mi amigo.|他是我的朋友。
+pron|nosotros|noˈsotɾos|pron.|我们|诺索特罗斯|노소뜨로스|noh-SOH-trohs|Nosotros vamos al centro.|我们去市中心。
+pron|esto|ˈesto|pron.|这个|埃斯托|에스또|ES-toh|Esto es bueno.|这个很好。
+pron|ella|ˈeʎa|pron.|她|埃亚|에야|EH-yah|Ella es mi hermana.|她是我的姐姐。
+pron|usted|usˈted|pron.|您（敬称）|乌斯特|우스뗏|oos-TED|¿Usted es médico?|您是医生吗？
+pron|vosotros|boˈsotɾos|pron.|你们（西班牙）|沃索特罗斯|보소뜨로스|boh-SOH-trohs|¿Vosotros venís?|你们来吗？
+pron|ellos|ˈeʎos|pron.|他们|埃尤斯|에요스|EH-yohs|Ellos viven aquí.|他们住在这里。
+pron|me|me|pron.|我（宾格/与格）|梅|메|MEH|Me llamo Ana.|我叫安娜。
+pron|te|te|pron.|你（宾格/与格）|特|떼|TEH|Te quiero.|我爱你。
+pron|lo|lo|pron.|他/它（直接宾语）|洛|로|LOH|Lo veo.|我看见他/它。
+pron|la|la|pron.|她/它（直接宾语）|拉|라|LAH|La conozco.|我认识她。
+pron|le|le|pron.|他/她/您（间接宾语）|莱|레|LEH|Le doy el libro.|我把书给他。
+pron|se|se|pron.|se（le/les 的变体）|塞|세|SEH|Se lo doy.|我把它给他。
+time|hoy|ˈoi|adv.|今天|欧伊|오이|OY|Hoy hace calor.|今天很热。
+time|mañana|maˈɲana|adv.|明天；早晨|马尼亚纳|마냐나|mah-NYAH-nah|Mañana tengo una cita.|明天我有个约会。
+time|ahora|aˈoɾa|adv.|现在|阿欧拉|아오라|ah-OH-rah|Ahora no puedo.|我现在不行。
+time|siempre|ˈsjempɾe|adv.|总是|谢姆普雷|시엠쁘레|SYEM-preh|Siempre llego tarde.|我总是迟到。
+time|nunca|ˈnuŋka|adv.|从不|嫩卡|눙까|NOON-kah|Nunca bebo café.|我从不喝咖啡。
+time|día|ˈdia|n.|天；日|迪亚|디아|DEE-ah|Hoy es un buen día.|今天是个好日子。
+time|semana|seˈmana|n.|星期；周|塞马纳|세마나|seh-MAH-nah|Esta semana trabajo mucho.|这周我工作很多。
+time|mes|ˈmes|n.|月|梅斯|메스|MES|Vivo aquí desde hace un mes.|我在这里住了一个月了。
+time|año|ˈaɲo|n.|年|阿尼奥|아뇨|AH-nyoh|Tengo treinta años.|我三十岁。
+time|hora|ˈoɾa|n.|小时|欧拉|오라|OH-rah|¿Qué hora es?|几点了？
+time|minuto|miˈnuto|n.|分钟|米努托|미누또|mee-NOO-toh|Espera un minuto.|等一分钟。
+time|ayer|aˈʝeɾ|adv.|昨天|阿耶尔|아예르|ah-YER|Ayer llovió mucho.|昨天下了很大的雨。
+time|tarde|ˈtaɾðe|adv.|晚；下午|塔尔得|따르데|TAR-deh|Llego tarde.|我迟到了。
+time|temprano|temˈpɾano|adv.|早|滕普拉诺|뗌쁘라노|tem-PRAH-noh|Me levanto temprano.|我起得早。
+time|normalmente|noɾmalˈmente|adv.|通常|诺尔马尔门特|노르말멘떼|nor-mal-MEN-teh|Normalmente trabajo desde casa.|我通常在家办公。
+time|a menudo|a meˈnuðo|adv.|经常|阿 梅努多|아 메누도|ah meh-NOO-doh|Vamos al cine a menudo.|我们经常去看电影。
+time|a veces|a ˈβeθes|adv.|有时|阿 贝塞斯|아 베세스|ah BEH-thes|A veces cocino en casa.|有时我在家做饭。
+time|de vez en cuando|de βeθ en ˈkwando|adv.|偶尔；时不时|得 贝斯 恩 宽多|데 벳 엔 꾸안도|deh beth en KWAN-doh|De vez en cuando salimos a cenar.|我们偶尔出去吃晚饭。
+time|casi nunca|ˈkasi ˈnuŋka|adv.|几乎从不|卡西 嫩卡|까시 눙까|KAH-see NOON-kah|Casi nunca veo la televisión.|我几乎从不看电视。
+time|jamás|xaˈmas|adv.|从不；永不|哈马斯|하마스|hah-MAHS|Jamás fumo.|我从不抽烟。
+time|cada|ˈkaða|adj.|每（个）|卡达|까다|KAH-dah|Cada día estudio.|我每天学习。
+time|todos los días|ˈtoðos los ˈdias|phrase|每天|托多斯 洛斯 迪亚斯|또도스 로스 디아스|TOH-dohs lohs DEE-ahs|Camino todos los días.|我每天走路。
+logic|y|i|conj.|和|伊|이|EE|Pan y agua.|面包和水。
+logic|pero|ˈpeɾo|conj.|但是|佩罗|뻬로|PEH-roh|Quiero ir, pero no puedo.|我想去，但是不行。
+logic|porque|ˈpoɾke|conj.|因为|波尔克|뽀르께|POR-keh|Voy porque quiero.|我去是因为我想去。
+logic|o|o|conj.|或者|哦|오|OH|¿Té o café?|茶还是咖啡？
+logic|si|si|conj.|如果|西|시|SEE|Si llueve, me quedo.|如果下雨，我就待着。
+logic|e|e|conj.|和（用于 i/hi 开头的词前）|埃|에|EH|Padre e hijo.|父与子。
+logic|ni|ni|conj.|也不；既不…也不|尼|니|NEE|No bebo ni fumo.|我不喝酒也不抽烟。
+logic|además|aðeˈmas|adv.|此外；而且|阿德马斯|아데마스|ah-deh-MAHS|Además, es barato.|而且，它很便宜。
+logic|incluso|inˈkluso|adv.|甚至|因克卢索|잉끌루소|een-KLOO-soh|Incluso él lo sabe.|连他都知道。
+logic|sino|ˈsino|conj.|而是|西诺|시노|SEE-noh|No es azul, sino verde.|不是蓝的，而是绿的。
+logic|sin embargo|sin emˈbaɾɣo|adv.|然而；不过|辛 恩巴尔果|신 엠바르고|seen em-BAR-goh|Es caro; sin embargo, es bueno.|很贵，不过很好。
+logic|aunque|ˈaunke|conj.|虽然；尽管|奥恩克|아운께|OWN-keh|Aunque llueve, salimos.|虽然下雨，我们还是出门。
+logic|a pesar de|a peˈsaɾ de|prep.|尽管|阿 佩萨尔 得|아 뻬사르 데|ah peh-SAR deh|A pesar de la lluvia, salimos.|尽管下雨，我们还是出门了。
+logic|como|ˈkomo|conj.|由于；既然|科莫|꼬모|KOH-moh|Como estoy cansado, no voy.|因为累了，我不去。
+logic|ya que|ʝa ˈke|conj.|既然；因为|亚 克|야 께|yah KEH|Ya que estás aquí, ayúdame.|既然你在这儿，帮帮我。
+logic|por eso|poɾ ˈeso|adv.|因此；所以|波尔 埃索|뽀르 에소|por EH-soh|Estoy cansado, por eso me voy.|我累了，所以我走了。
+logic|así que|aˈsi ke|conj.|所以|阿西 克|아시 께|ah-SEE keh|Llueve, así que me quedo.|下雨，所以我留下。
+logic|por lo tanto|poɾ lo ˈtanto|adv.|因此（较正式）|波尔 洛 坦托|뽀르 로 딴또|por loh TAN-toh|Es tarde; por lo tanto, cerramos.|很晚了，因此我们关门。
+logic|a menos que|a ˈmenos ke|conj.|除非|阿 梅诺斯 克|아 메노스 께|ah MEH-nohs keh|Voy, a menos que llueva.|除非下雨，我就去。
+logic|en caso de que|en ˈkaso de ke|conj.|万一；如果|恩 卡索 得 克|엔 까소 데 께|en KAH-soh deh keh|Llévalo en caso de que llueva.|带上它，以防下雨。
+logic|siempre que|ˈsjempɾe ke|conj.|只要|谢姆普雷 克|시엠쁘레 께|SYEM-preh keh|Voy siempre que puedo.|只要能去我就去。
+place|en|en|prep.|在……里/上|恩|엔|EN|Estoy en casa.|我在家。
+place|a|a|prep.|到；向|阿|아|AH|Voy a la playa.|我去海滩。
+place|aquí|aˈki|adv.|这里|阿基|아끼|ah-KEE|Ven aquí.|过来这里。
+place|cerca|ˈθeɾka|adv.|附近|塞尔卡（th音）|세르까|THER-kah|Vivo cerca del mar.|我住在海边附近。
+place|derecha|deˈɾetʃa|n.|右边|德雷恰|데레차|deh-REH-chah|Gire a la derecha.|请向右转。
+place|izquierda|iθˈkjeɾða|n.|左边|伊斯基埃尔达|이스끼에르다|eeth-KYER-dah|Gire a la izquierda.|请向左转。
+place|norte|ˈnoɾte|n.|北|诺尔特|노르떼|NOR-teh|Vivo en el norte.|我住在北方。
+place|sur|suɾ|n.|南|苏尔|수르|SOOR|El hotel está en el sur.|酒店在南边。
+place|oeste|oˈeste|n.|西|奥埃斯特|오에스떼|oh-ES-teh|Está al oeste de Madrid.|它在马德里以西。
+place|encima de|enˈθima de|prep.|在…上面|恩西马 得|엔씨마 데|en-THEE-mah deh|El libro está encima de la mesa.|书在桌子上面。
+place|debajo de|deˈβaxo de|prep.|在…下面|德巴霍 得|데바호 데|deh-BAH-hoh deh|El gato está debajo de la cama.|猫在床底下。
+place|dentro de|ˈdentɾo de|prep.|在…里面|登特罗 得|덴뜨로 데|DEN-troh deh|Las llaves están dentro del bolso.|钥匙在包里。
+place|fuera de|ˈfweɾa de|prep.|在…外面|夫埃拉 得|푸에라 데|FWEH-rah deh|Estamos fuera de la casa.|我们在房子外面。
+place|delante de|deˈlante de|prep.|在…前面|德兰特 得|델란떼 데|deh-LAN-teh deh|El coche está delante de la tienda.|车在商店前面。
+place|detrás de|deˈtɾas de|prep.|在…后面|德特拉斯 得|데뜨라스 데|deh-TRAHS deh|El parque está detrás del hospital.|公园在医院后面。
+place|al lado de|al ˈlaðo de|prep.|在…旁边|阿尔 拉多 得|알 라도 데|al LAH-doh deh|Siéntate al lado de mí.|坐在我旁边。
+place|enfrente de|emˈfɾente de|prep.|在…对面|恩弗伦特 得|엠프렌떼 데|em-FREN-teh deh|El banco está enfrente del cine.|银行在电影院对面。
+place|lejos de|ˈlexos de|prep.|离…远|莱霍斯 得|레호스 데|LEH-hohs deh|La playa está lejos de aquí.|海滩离这里很远。
+place|entre|ˈentɾe|prep.|在…之间|恩特雷|엔뜨레|EN-treh|Entre tú y yo.|在你我之间。
+place|hacia|ˈaθja|prep.|朝向|阿西亚|아시아|AH-thyah|Camina hacia el centro.|朝市中心走。
+place|hasta|ˈasta|prep.|直到|阿斯塔|아스따|AHS-tah|Sigue hasta el semáforo.|一直走到红绿灯。
+place|todo recto|ˈtoðo ˈrekto|adv.|一直往前|托多 雷克托|또도 레끄또|TOH-doh REK-toh|Siga todo recto.|请一直往前走。
+place|ahí|aˈi|adv.|那里（中距离）|阿伊|아이|ah-EE|Ponlo ahí.|放在那里。
+place|allí|aˈʎi|adv.|那里（远处）|阿依|아이|ah-YEE|Mi casa está allí.|我家在那边。
+ques|qué|ke|pron.|什么|凯|께|KEH|¿Qué es esto?|这是什么？
+ques|dónde|ˈdonde|adv.|哪里|洞得|돈데|DOHN-deh|¿Dónde está el baño?|洗手间在哪里？
+ques|cuánto|ˈkwanto|adv.|多少|宽托|꾸안또|KWAN-toh|¿Cuánto cuesta?|多少钱？
+ques|cómo|ˈkomo|adv.|怎么；如何|科莫|꼬모|KOH-moh|¿Cómo estás?|你好吗？
+ques|cuándo|ˈkwando|adv.|什么时候|宽多|꾸안도|KWAN-doh|¿Cuándo llegas?|你什么时候到？
+ques|quién|ˈkjen|pron.|谁|基恩|끼엔|KYEN|¿Quién es ella?|她是谁？
+ques|cuál|ˈkwal|pron.|哪个|宽尔|꾸알|KWAL|¿Cuál prefieres?|你更喜欢哪个？
+ques|por qué|poɾ ˈke|adv.|为什么|波尔 凯|뽀르 께|por KEH|¿Por qué estudias español?|你为什么学西班牙语？
+ques|este|ˈeste|pron.|这个（阳性，近指）|埃斯特|에스떼|ES-teh|Este libro es mío.|这本书是我的。
+ques|esta|ˈesta|pron.|这个（阴性，近指）|埃斯塔|에스따|ES-tah|Esta casa es grande.|这座房子很大。
+ques|ese|ˈese|pron.|那个（阳性，中指）|埃塞|에세|EH-seh|Ese coche es rápido.|那辆车很快。
+ques|aquel|aˈkel|pron.|那个（阳性，远指）|阿凯尔|아껠|ah-KEL|Aquel edificio es alto.|那座楼很高。
+ques|eso|ˈeso|pron.|那个（中性）|埃索|에소|EH-soh|Eso es verdad.|那是真的。
+ques|aquello|aˈkeʎo|pron.|那个（中性，远指）|阿凯约|아께요|ah-KEH-yoh|¿Qué es aquello?|那是什么？
+verb|ser|ˈseɾ|v.|是（本质）|塞尔|세르|SER|Soy de China.|我来自中国。
+verb|estar|esˈtaɾ|v.|在；处于（状态）|埃斯塔尔|에스따르|es-TAR|Estoy cansado.|我累了。
+verb|tener|teˈneɾ|v.|有|特内尔|떼네르|teh-NER|Tengo hambre.|我饿了。
+verb|ir|iɾ|v.|去|伊尔|이르|EER|Voy al mercado.|我去市场。
+verb|querer|keˈɾeɾ|v.|想要；爱|克雷尔|께레르|keh-RER|Quiero un café.|我想要一杯咖啡。
+phrase|hola|ˈola|phrase|你好|欧拉|올라|OH-lah|¡Hola! ¿Qué tal?|你好！怎么样？
+phrase|gracias|ˈɡɾaθjas|phrase|谢谢|格拉西亚斯|그라시아스|GRAH-thyahs|Muchas gracias.|非常感谢。
+phrase|por favor|poɾ faˈβoɾ|phrase|请|波尔 法沃尔|뽀르 파보르|por fah-VOR|Un café, por favor.|请给我一杯咖啡。
+phrase|no entiendo|no enˈtjendo|phrase|我不明白|诺 恩天多|노 엔띠엔도|noh en-TYEN-doh|Lo siento, no entiendo.|对不起，我不明白。
+phrase|perdón|peɾˈðon|phrase|对不起；打扰一下|佩尔冬|뻬르돈|per-DOHN|Perdón, ¿me ayuda?|打扰一下，能帮我一下吗？`;
+const ES_STARTER=ES_RAW.trim().split('\n').map(l=>{const a=l.split('|');return{cat:a[0],word:a[1],ipa:a[2],pos:a[3],cn:a[4],pc:a[5],pk:a[6],pe:a[7],ex:a[8],exc:a[9]};});
+const ES_BEST={"yo": "en", "tú": "kr", "él": "cn", "nosotros": "kr", "esto": "kr", "ella": "en", "usted": "kr", "vosotros": "kr", "ellos": "en", "me": "cn", "te": "kr", "lo": "cn", "la": "cn", "le": "cn", "se": "cn", "hoy": "cn", "mañana": "kr", "ahora": "kr", "siempre": "kr", "nunca": "kr", "día": "cn", "semana": "cn", "mes": "cn", "año": "kr", "hora": "kr", "minuto": "kr", "ayer": "en", "tarde": "kr", "temprano": "kr", "normalmente": "kr", "a menudo": "cn", "a veces": "en", "de vez en cuando": "en", "casi nunca": "kr", "jamás": "cn", "cada": "kr", "todos los días": "kr", "y": "cn", "pero": "kr", "porque": "kr", "o": "cn", "si": "cn", "e": "cn", "ni": "cn", "además": "cn", "incluso": "kr", "sino": "cn", "sin embargo": "kr", "aunque": "kr", "a pesar de": "kr", "como": "kr", "ya que": "en", "por eso": "kr", "así que": "kr", "por lo tanto": "kr", "a menos que": "kr", "en caso de que": "kr", "siempre que": "kr", "en": "cn", "a": "cn", "aquí": "kr", "cerca": "en", "derecha": "kr", "izquierda": "en", "norte": "kr", "sur": "kr", "oeste": "kr", "encima de": "en", "debajo de": "cn", "dentro de": "kr", "fuera de": "kr", "delante de": "kr", "detrás de": "kr", "al lado de": "cn", "enfrente de": "kr", "lejos de": "cn", "entre": "kr", "hacia": "en", "hasta": "kr", "todo recto": "kr", "ahí": "cn", "allí": "en", "qué": "kr", "dónde": "cn", "cuánto": "kr", "cómo": "kr", "cuándo": "kr", "quién": "kr", "cuál": "kr", "por qué": "kr", "este": "kr", "esta": "kr", "ese": "cn", "aquel": "kr", "eso": "cn", "aquello": "en", "ser": "kr", "estar": "kr", "tener": "kr", "ir": "kr", "querer": "kr", "hola": "cn", "gracias": "en", "por favor": "kr", "no entiendo": "kr", "perdón": "kr"};
+function renderLgSw(){document.getElementById('lgsw').innerHTML=['en','es'].map(l=>`<button class="lgb ${l===curLang?'on':''}" onclick="setLang('${l}')">${l==='en'?'英语':'西班牙语'}</button>`).join('');}
+function setLang(l){curLang=l;localStorage.setItem('wc_lang',l);catF='all';lf='all';renderLgSw();const a=document.querySelector('.view.active');showView(a.id.slice(5),null);}
+function setCF(c){catF=c;renderList();}
+function prHtml(w){const bk=(LG(w)==='es'&&!prShow.all)?ES_BEST[(w.word||'').toLowerCase()]:null;if(bk){const m={cn:['中',w.prCn],kr:['한',w.prKr],en:['EN',w.prEn]}[bk];return m&&m[1]?`<div class="prl"><b>${m[0]}</b>${m[1]}</div>`:'';}const r=[];if(prShow.cn&&w.prCn)r.push(`<div class="prl"><b>中</b>${w.prCn}</div>`);if(prShow.kr&&w.prKr)r.push(`<div class="prl"><b>한</b>${w.prKr}</div>`);if(prShow.en&&w.prEn)r.push(`<div class="prl"><b>EN</b>${w.prEn}</div>`);return r.join('');}
+function renderPrTg(){const e=document.getElementById('prtg');if(!e)return;e.innerHTML=[['ipa','音标'],['all','全部读音'],['cn','中'],['kr','한'],['en','EN']].map(([k,t])=>`<button class="lgb ${prShow[k]?'on':''}" onclick="togPr('${k}')">${t}</button>`).join('');}
+function togPr(k){prShow[k]=prShow[k]?0:1;localStorage.setItem('wc_prs',JSON.stringify(prShow));renderPrTg();renderCard();renderList();}
+function mkES(x){return{id:Date.now()+Math.floor(Math.random()*1e6),lang:'es',cat:x.cat,word:x.word,ipa:x.ipa,pos:x.pos,cn:x.cn,kr:'',exEn:x.ex,exCn:x.exc,exKr:'',prCn:x.pc,prKr:x.pk,prEn:x.pe,status:'new',note:'',noteHtml:'',ipaHtml:'',exEnHtml:'',wordColor:''};}
+function renderVES(){
+  const cat=document.getElementById('vc').value,sr=(document.getElementById('vs').value||'').toLowerCase();
+  const have=new Set(inLang().map(w=>w.word.toLowerCase()));
+  const lst=ES_STARTER.map((x,i)=>({x,i})).filter(o=>o.x.cat===cat&&(!sr||o.x.word.toLowerCase().includes(sr)||o.x.cn.includes(sr)));
+  document.getElementById('vcnt').innerHTML='共 '+lst.length+' 词 <button class="bg" onclick="addAllES()">全部加入</button>';
+  document.getElementById('vg').innerHTML=lst.map(o=>`<div class="vi ${have.has(o.x.word.toLowerCase())?'in':''}" onclick="addES(${o.i})"><span style="font-family:'Lora',serif;font-weight:600;font-size:15px;">${o.x.word}</span><span class="vi-cn" style="font-size:11px;color:var(--tx3);">${o.x.cn}</span></div>`).join('');
+}
+function addES(i,quiet){const x=ES_STARTER[i];if(inLang().some(w=>w.word.toLowerCase()===x.word.toLowerCase())){if(!quiet)toast('已在列表中');return 0;}words.push(mkES(x));if(!quiet){save();renderVES();toast('✅ 已添加：'+x.word);}return 1;}
+function addAllES(){const cat=document.getElementById('vc').value;let n=0;ES_STARTER.forEach((x,i)=>{if(x.cat===cat)n+=addES(i,true);});save();renderVES();toast('✅ 新增 '+n+' 个');}
+
 let deck=[],idx=0,flipped=false,savedSel=null,lne=null,jumpId=null;
 
 function save(){localStorage.setItem('wc_words',JSON.stringify(words));localStorage.setItem('wc_updated',Date.now().toString());syncToCloud();}
@@ -515,7 +656,7 @@ function fcSearchInput(){
   const q=(document.getElementById('fc-sinp').value||'').toLowerCase().trim();
   const drop=document.getElementById('fc-sdrop');
   if(!q||!words.length){drop.classList.remove('show');return;}
-  const res=words.filter(w=>w.word.toLowerCase().includes(q)||(w.cn&&w.cn.includes(q))).slice(0,8);
+  const res=inLang().filter(w=>w.word.toLowerCase().includes(q)||(w.cn&&w.cn.includes(q))).slice(0,8);
   if(!res.length){drop.innerHTML='<div class="fc-drop-item" style="color:var(--tx3);">未找到</div>';drop.classList.add('show');return;}
   drop.innerHTML=res.map(w=>`<div class="fc-drop-item" onclick="fcJump(${w.id})"><span style="font-family:'Lora',serif;font-weight:700;font-size:16px;color:${w.wordColor||'var(--tx)'};">${w.word}</span><span style="font-size:12px;color:var(--tx3);">${w.cn}</span><span style="font-size:10px;margin-left:auto;">${SE[w.status]}</span></div>`).join('');
   drop.classList.add('show');
@@ -711,14 +852,14 @@ function showView(name,btn){
 let lf='all';
 function renderList(){
   const c={new:0,unf:0,unk:0,mis:0,fgt:0,fam:0};
-  words.forEach(w=>c[w.status]=(c[w.status]||0)+1);
+  inLang().forEach(w=>c[w.status]=(c[w.status]||0)+1);
   // stats bar 顺序：new unf unk mis fgt fam
   document.getElementById('stats-bar').innerHTML=
-    `<div class="schip" onclick="setLF('all')" style="background:var(--sur2);color:var(--tx2);border-color:var(--bdr);">全部 <span style="font-family:'DM Mono',monospace;">${words.length}</span></div>`+
+    `<div class="schip" onclick="setLF('all')" style="background:var(--sur2);color:var(--tx2);border-color:var(--bdr);">全部 <span style="font-family:'DM Mono',monospace;">${inLang().length}</span></div>`+
     ['new','unf','unk','mis','fgt','fam'].map(s=>
       `<div class="schip ${s}" onclick="setLF('${s}')">${SE[s]} ${SL[s]} <span style="font-family:'DM Mono',monospace;">${c[s]||0}</span></div>`
-    ).join('');
-  const fl=lf==='all'?words:words.filter(w=>w.status===lf);
+    ).join('')+'<div style="flex-basis:100%"></div>'+`<div class="schip" onclick="setCF('all')" style="background:var(--sur2);color:var(--tx2);border-color:var(--bdr);${catF==='all'?'outline:2px solid var(--ac);':''}">全部类别 <span style="font-family:'DM Mono',monospace;">${inLang().length}</span></div>`+Object.entries(CATS).map(([k,v])=>`<div class="schip" onclick="setCF('${k}')" style="background:#e8eefc;color:#33508f;border-color:#c5d3f5;${catF===k?'outline:2px solid var(--ac);':''}">${v} <span style="font-family:'DM Mono',monospace;">${inLang().filter(w=>w.cat===k).length}</span></div>`).join('');
+  const fl=inLang().filter(w=>(lf==='all'||w.status===lf)&&(catF==='all'||w.cat===catF));
   const g=document.getElementById('word-grid'),e=document.getElementById('empty-list');
   if(!fl.length){g.innerHTML='';e.style.display='block';return;}
   e.style.display='none';
@@ -727,12 +868,12 @@ function renderList(){
       <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
         <div class="wcs-w" style="color:${w.wordColor||'var(--tx)'};">${w.word}</div>
         <div style="display:flex;align-items:center;gap:2px;flex-shrink:0;">
-          <div class="wcs-i" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${w.ipa||''}</div>
+          <div class="wcs-i" style="max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${prShow.ipa?(w.ipa||''):''}</div>
           <button onclick="event.stopPropagation();cpW(${w.id})" style="background:none;border:none;cursor:pointer;font-size:14px;padding:2px 6px;color:var(--tx3);">📋</button>
         </div>
       </div>
-      ${w.pos?`<div class="wcs-p">${w.pos}</div>`:''}
-      <div class="wcs-c">${w.cn}</div>
+      ${(w.pos||prHtml(w))?`<div class="wcs-pr">${w.pos?`<div class="wcs-p">${w.pos}</div>`:''}${prHtml(w)}</div>`:''}
+      ${w.cat?`<span class="catb" style="margin:0">${CATS[w.cat]}</span>`:''}<div class="wcs-c">${w.cn}</div>
       ${w.exEn?`<div style="font-size:12px;color:var(--tx3);font-style:italic;margin-top:2px;">${w.exEn}</div>`:''}
       <div class="wcs-t t-${w.status||'new'}">${SE[w.status||'new']} ${SL[w.status||'new']}</div>
     </div>`).join('');
@@ -745,6 +886,9 @@ function cpW(id){
 
 // ══ 词库 ══
 function renderV(){
+  const sel=document.getElementById('vc');if(ENOPT===null)ENOPT=sel.innerHTML;
+  if(sel.dataset.lg!==curLang){sel.innerHTML=curLang==='es'?ESOPT:ENOPT;sel.dataset.lg=curLang;}
+  if(curLang==='es'){renderVES();return;}
   const cat=document.getElementById('vc').value;
   const sr=(document.getElementById('vs').value||'').toLowerCase();
   const lst=VB[cat]||[];
@@ -854,7 +998,7 @@ function goToCardFromVM(){
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
   document.getElementById('view-fc').classList.add('active');
   document.querySelectorAll('.nb')[1].classList.add('active');
-  deck=[...words];
+  deck=inLang();
   const w=words.find(x=>x.word.toLowerCase()===word.toLowerCase());
   const i=w?deck.findIndex(x=>x.id===w.id):0;
   idx=i>=0?i:0;flipped=false;
@@ -865,14 +1009,14 @@ function goToCardFromVocab(){
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
   document.getElementById('view-fc').classList.add('active');
   document.querySelectorAll('.nb')[1].classList.add('active');
-  deck=[...words];idx=0;flipped=false;
+  deck=inLang();idx=0;flipped=false;
   document.getElementById('ci').classList.remove('flipped');renderCard();
 }
 
 // ══ 添加单词 ══
 function checkDup(val){
   const hint=document.getElementById('dup-hint');if(!hint)return;
-  const exists=words.some(w=>w.word.toLowerCase()===val.trim().toLowerCase());
+  const exists=inLang().some(w=>w.word.toLowerCase()===val.trim().toLowerCase());
   hint.style.display=exists&&val.trim()?'block':'none';
 }
 function goToDupCard(){
@@ -882,7 +1026,7 @@ function goToDupCard(){
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
   document.getElementById('view-fc').classList.add('active');
   document.querySelectorAll('.nb')[1].classList.add('active');
-  deck=[...words];
+  deck=inLang();
   const i=deck.findIndex(x=>x.id===w.id);
   idx=i>=0?i:0;flipped=false;
   document.getElementById('ci').classList.remove('flipped');renderCard();
@@ -890,9 +1034,9 @@ function goToDupCard(){
 function addWord(){
   const w=document.getElementById('fw').value.trim(),cn=document.getElementById('fcn').value.trim();
   if(!w||!cn){toast('请填写英文单词和中文意思！');return;}
-  if(words.some(x=>x.word.toLowerCase()===w.toLowerCase())){toast('⚠️ 这个单词已存在！');return;}
-  words.push({id:Date.now(),word:w,cn,ipa:document.getElementById('fipa').value.trim(),pos:document.getElementById('fpos').value,kr:'',exEn:document.getElementById('fee').value.trim(),exCn:document.getElementById('fce').value.trim(),exKr:'',status:document.getElementById('fst').value,note:document.getElementById('fnt').value.trim(),noteHtml:'',ipaHtml:'',exEnHtml:'',wordColor:'',wordColorHtml:'',cnHtml:''});
-  save();['fw','fipa','fcn','fee','fce','fnt'].forEach(id=>document.getElementById(id).value='');
+  if(inLang().some(x=>x.word.toLowerCase()===w.toLowerCase())){toast('⚠️ 这个单词已存在！');return;}
+  words.push({id:Date.now(),lang:curLang,cat:document.getElementById('fcat').value,prCn:document.getElementById('fprc').value.trim(),prKr:document.getElementById('fprk').value.trim(),prEn:document.getElementById('fpre').value.trim(),word:w,cn,ipa:document.getElementById('fipa').value.trim(),pos:document.getElementById('fpos').value,kr:'',exEn:document.getElementById('fee').value.trim(),exCn:document.getElementById('fce').value.trim(),exKr:'',status:document.getElementById('fst').value,note:document.getElementById('fnt').value.trim(),noteHtml:'',ipaHtml:'',exEnHtml:'',wordColor:'',wordColorHtml:'',cnHtml:''});
+  save();['fw','fipa','fcn','fee','fce','fnt','fprc','fprk','fpre'].forEach(id=>document.getElementById(id).value='');
   toast('✅ 单词已保存！');
 }
 
@@ -902,7 +1046,7 @@ function openEdit(id){
   ['eid','ew','eipa','ecn','eee','ece','ent'].forEach(k=>document.getElementById(k).value=
     k==='eid'?id:k==='ew'?w.word:k==='eipa'?w.ipa||'':k==='ecn'?w.cn:k==='eee'?w.exEn||'':k==='ece'?w.exCn||'':w.note||'');
   document.getElementById('epos').value=w.pos||'n.';
-  document.getElementById('est').value=w.status;
+  document.getElementById('est').value=w.status;document.getElementById('ecat').value=w.cat||'';document.getElementById('eprc').value=w.prCn||'';document.getElementById('eprk').value=w.prKr||'';document.getElementById('epre').value=w.prEn||'';
   document.getElementById('edit-mo').classList.add('show');
 }
 function closeMo(){document.getElementById('edit-mo').classList.remove('show');}
@@ -913,7 +1057,7 @@ function saveEdit(){
   w.word=document.getElementById('ew').value.trim();w.ipa=newIpa;w.pos=document.getElementById('epos').value;
   w.cn=document.getElementById('ecn').value.trim();w.kr='';w.exEn=newExEn;
   w.exCn=document.getElementById('ece').value.trim();w.status=document.getElementById('est').value;
-  w.note=document.getElementById('ent').value.trim();
+  w.note=document.getElementById('ent').value.trim();w.cat=document.getElementById('ecat').value;w.prCn=document.getElementById('eprc').value.trim();w.prKr=document.getElementById('eprk').value.trim();w.prEn=document.getElementById('epre').value.trim();
   save();closeMo();renderList();toast('✅ 已更新！');
 }
 function delWord(){
@@ -928,13 +1072,13 @@ function goToCard(){
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
   document.getElementById('view-fc').classList.add('active');
   document.querySelectorAll('.nb')[1].classList.add('active');
-  deck=[...words];
+  deck=inLang();
   const i=deck.findIndex(w=>w.id===jumpId);idx=i>=0?i:0;jumpId=null;flipped=false;
   document.getElementById('ci').classList.remove('flipped');renderCard();
 }
 
 // ══ 卡片 ══
-function initFC(){deck=[...words].sort(()=>Math.random()-.5);idx=0;flipped=false;document.getElementById('ci').classList.remove('flipped');renderCard();}
+function initFC(){deck=inLang().sort(()=>Math.random()-.5);idx=0;flipped=false;document.getElementById('ci').classList.remove('flipped');renderCard();}
 
 function renderCard(){
   hideTb();savedSel=null;lne=null;
@@ -953,13 +1097,16 @@ function renderCard(){
   sb.textContent=SE[st]+' '+SL[st];sb.className='sbadge '+st;
   document.getElementById('cfi')[w.ipaHtml?'innerHTML':'textContent']=w.ipaHtml||(w.ipa?'/'+w.ipa+'/':'');
   document.getElementById('cfn').innerHTML=w.noteHtml||(w.note||'');
+  document.getElementById('cf-cat').innerHTML=w.cat?`<span class="catb">${CATS[w.cat]}</span>`:'';
+  document.getElementById('cfi').style.display=prShow.ipa?'':'none';
+  document.getElementById('cfpr').innerHTML=prHtml(w);
   if(w.exEn){
     document.getElementById('cfe').innerHTML=
       `<div class="cfe-en no-flip" contenteditable="true"
         onfocus="lne=this" onmouseup="onNUp(event)"
         oninput="lne=this;saveFieldEl('exEnHtml',this)">${w.exEnHtml||w.exEn}</div>`;
   }else{
-    document.getElementById('cfe').innerHTML='<button class="no-flip" onclick="lookup()" style="margin-top:8px;background:var(--ac-l);color:var(--ac);border:none;border-radius:20px;padding:6px 16px;font-size:13px;cursor:pointer;">🔍 查询音标/例句</button>';
+    document.getElementById('cfe').innerHTML=LG(w)!=='en'?'':'<button class="no-flip" onclick="lookup()" style="margin-top:8px;background:var(--ac-l);color:var(--ac);border:none;border-radius:20px;padding:6px 16px;font-size:13px;cursor:pointer;">🔍 查询音标/例句</button>';
   }
   const spkReadBtn=document.getElementById('spk-read');
   const spkWordBtn=document.getElementById('spk-word');
@@ -979,7 +1126,7 @@ function renderCard(){
       style="font-size:22px;font-weight:700;user-select:text;outline:none;word-break:break-word;cursor:text;">${w.cnHtml||w.cn}</div>
     ${w.exCn?`<div style="height:1px;background:var(--bdr);"></div><div style="font-size:11px;font-weight:600;color:var(--tx3);letter-spacing:1px;">例句中文</div><div style="font-size:17px;color:var(--tx);line-height:1.6;user-select:text;">${w.exCn}</div>`:''}
     ${w.exEn?`<div style="height:1px;background:var(--bdr);"></div>
-      <div style="font-size:11px;font-weight:600;color:var(--tx3);letter-spacing:1px;display:flex;align-items:center;gap:8px;">例句（英文）
+      <div style="font-size:11px;font-weight:600;color:var(--tx3);letter-spacing:1px;display:flex;align-items:center;gap:8px;">${LG(w)==='es'?'例句（西语）':'例句（英文）'}
         <button id="back-spk-btn" style="background:var(--ac-l);color:var(--ac);border:none;border-radius:14px;padding:3px 10px;font-size:11px;cursor:pointer;">🔊</button>
       </div>
       <div style="font-size:21px;font-family:'Lora',serif;font-style:italic;line-height:1.5;user-select:text;">${w.exEn}</div>`:''}
@@ -1011,18 +1158,18 @@ function ensureVoices(cb){
   if(vs.length){cb(vs);return;}
   speechSynthesis.onvoiceschanged=()=>{cb(speechSynthesis.getVoices());};
 }
-function fbTTS(t){
+function fbTTS(t,lg){lg=lg||curWL();
   if(!t)return;speechSynthesis.cancel();
   ensureVoices(voices=>{
     const u=new SpeechSynthesisUtterance(t);
-    const v=voices.find(x=>x.lang==='en-GB')||voices.find(x=>x.lang.startsWith('en-US'))||voices.find(x=>x.lang.startsWith('en'))||null;
-    if(v)u.voice=v;u.lang='en-GB';u.rate=0.85;speechSynthesis.speak(u);
+    const L2=lg==='es'?'es-ES':'en-GB';const v=voices.find(x=>x.lang===L2)||voices.find(x=>x.lang.startsWith(lg))||null;
+    if(v)u.voice=v;u.lang=L2;u.rate=0.85;speechSynthesis.speak(u);
   });
 }
 function spkT(text){
   if(!text)return;
   const trimmed=text.trim();
-  if(trimmed.split(/\s+/).length===1){
+  if(curWL()==='en'&&trimmed.split(/\s+/).length===1){
     fetch('https://api.dictionaryapi.dev/api/v2/entries/en/'+encodeURIComponent(trimmed))
       .then(r=>r.json()).then(d=>{
         const ph=d[0]?.phonetics||[];
@@ -1042,7 +1189,7 @@ async function transEx(e){
   const btn=document.getElementById('trans-ex-btn');
   if(btn){btn.textContent='⏳ 翻译中…';btn.disabled=true;}
   try{
-    const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(w.exEn)+'&langpair=en|zh';
+    const url='https://api.mymemory.translated.net/get?q='+encodeURIComponent(w.exEn)+'&langpair='+LG(w)+'|zh';
     const resp=await fetch(url);const d=await resp.json();
     const translated=(d.responseData?.translatedText||'').trim();
     if(translated&&translated!==w.exEn&&d.responseStatus===200){
@@ -1124,6 +1271,9 @@ function toast(msg){
 })();
 
 renderList();
+
+document.getElementById('fcat').innerHTML=catOpts;document.getElementById('ecat').innerHTML=catOpts;
+renderLgSw();renderPrTg();renderList();
 </script>
 </body>
 </html>
